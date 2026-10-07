@@ -6,7 +6,9 @@ import {
   Param,
   Patch,
   Post,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -31,6 +33,22 @@ export class InstallmentsController {
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateInstallmentDto) {
     return this.installments.create(user.userId, dto);
+  }
+
+  @Get(':id/export')
+  async exportPayments(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.installments.exportPayments(user.userId, id);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': 'attachment; filename="installment-payments.xlsx"',
+      'Cache-Control': 'no-store',
+    });
+    res.send(buffer);
   }
 
   @Patch(':id')
