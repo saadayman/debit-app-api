@@ -12,6 +12,7 @@ const config_1 = require("@nestjs/config");
 const core_1 = require("@nestjs/core");
 const schedule_1 = require("@nestjs/schedule");
 const ai_module_1 = require("./ai/ai.module");
+const nutrition_module_1 = require("./nutrition/nutrition.module");
 const alerts_module_1 = require("./alerts/alerts.module");
 const analytics_module_1 = require("./analytics/analytics.module");
 const auth_module_1 = require("./auth/auth.module");
@@ -67,6 +68,7 @@ exports.AppModule = AppModule = __decorate([
             alerts_module_1.AlertsModule,
             reports_module_1.ReportsModule,
             ai_module_1.AiModule,
+            nutrition_module_1.NutritionModule,
         ],
         providers: [
             { provide: core_1.APP_GUARD, useClass: jwt_auth_guard_1.JwtAuthGuard },

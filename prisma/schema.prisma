@@ -115,6 +115,79 @@ model User {
   aiIntegration     AiIntegration?
   aiConversations   AiConversation[]
   vehicles          Vehicle[]
+  nutritionTargets  NutritionTarget[]
+  nutritionMeals    NutritionMeal[]
+  nutritionDays     NutritionDay[]
+  nutritionProfile  NutritionProfile?
+}
+
+model NutritionProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal        String   @default("maintenance")
+  heightCm    Float?
+  age         Int?
+  gymDays     Int[]    @default([])
+  plan        String   @default("")
+  routine     String   @default("")
+  reminder    String   @default("")
+  updatedAt   DateTime @updatedAt
+}
+
+model NutritionTarget {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  effectiveDate String
+  calories      Float
+  protein       Float
+  carbs         Float
+  fat           Float
+  waterMl       Int
+  source        String
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, effectiveDate])
+}
+
+model NutritionMeal {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       String
+  time       String
+  slot       String
+  name       String
+  items      Json
+  notes      String   @default("")
+  followedPlan Boolean @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+model NutritionDay {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           String
+  waterMl        Int      @default(0)
+  complete       Boolean  @default(false)
+  sleepStart     String   @default("")
+  sleepEnd       String   @default("")
+  workStart      String   @default("")
+  workEnd        String   @default("")
+  dayOff         Boolean  @default(false)
+  workout        String   @default("")
+  workoutMinutes Int      @default(0)
+  weightKg       Float?
+  energy         Int?
+  notes          String   @default("")
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, date])
 }
 
 model Vehicle {

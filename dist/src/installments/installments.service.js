@@ -8,9 +8,13 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.InstallmentsService = void 0;
 const common_1 = require("@nestjs/common");
+const exceljs_1 = __importDefault(require("exceljs"));
 const prisma_service_1 = require("../prisma/prisma.service");
 let InstallmentsService = class InstallmentsService {
     prisma;
@@ -47,6 +51,87 @@ let InstallmentsService = class InstallmentsService {
             orderBy: { createdAt: 'desc' },
         });
         return items.map((i) => this.withComputed(i));
+    }
+    async exportPayments(userId, id) {
+        const installment = await this.findOwn(userId, id);
+        const [payments, settings] = await Promise.all([
+            this.prisma.expense.findMany({
+                where: { userId, installmentId: id },
+                include: { category: true, salaryIncome: { include: { job: true } } },
+                orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+            }),
+            this.prisma.settings.findUnique({ where: { userId } }),
+        ]);
+        const workbook = new exceljs_1.default.Workbook();
+        workbook.creator = 'Debit App';
+        const summary = workbook.addWorksheet('Summary');
+        summary.columns = [{ width: 38 }, { width: 55 }];
+        summary.addRow(['Installment', installment.name]);
+        summary.addRow(['Currency', settings?.currency ?? 'USD']);
+        summary.addRow(['Total price', Number(installment.totalPrice)]);
+        summary.addRow(['Upfront down payment', Number(installment.downPayment)]);
+        summary.addRow([
+            'Historical paid installments (no payment records)',
+            installment.paidInstallments,
+        ]);
+        summary.addRow(['Registered payment count', payments.length]);
+        const total = Math.round(payments.reduce((sum, payment) => sum + Number(payment.amount), 0) *
+            100) / 100;
+        summary.addRow(['Registered payments total', total]);
+        summary.addRow(['Notes', installment.notes ?? '']);
+        summary.addRow([
+            'Payment history',
+            'Only registered payment records are listed on the Payments sheet.',
+        ]);
+        [3, 4, 7].forEach((row) => {
+            summary.getCell(row, 2).numFmt = '#,##0.00';
+        });
+        const sheet = workbook.addWorksheet('Payments', {
+            views: [{ state: 'frozen', ySplit: 1 }],
+        });
+        sheet.columns = [
+            { header: 'Payment ID', key: 'id', width: 30 },
+            { header: 'Payment date', key: 'date', width: 16 },
+            { header: 'Amount', key: 'amount', width: 18 },
+            { header: 'Payment method', key: 'method', width: 22 },
+            { header: 'Category', key: 'category', width: 24 },
+            { header: 'Description', key: 'description', width: 30 },
+            { header: 'Notes', key: 'notes', width: 36 },
+            { header: 'Salary date', key: 'salaryDate', width: 16 },
+            { header: 'Salary / job', key: 'salary', width: 28 },
+            { header: 'Registered at (UTC)', key: 'createdAt', width: 26 },
+        ];
+        for (const payment of payments) {
+            sheet.addRow({
+                id: payment.id,
+                date: payment.date,
+                amount: Number(payment.amount),
+                method: payment.paymentMethod.replace(/_/g, ' '),
+                category: payment.category.name,
+                description: payment.description ?? '',
+                notes: payment.notes ?? '',
+                salaryDate: payment.salaryIncome?.date ?? null,
+                salary: payment.salaryIncome?.job?.name ??
+                    payment.salaryIncome?.description ??
+                    '',
+                createdAt: payment.createdAt,
+            });
+        }
+        sheet.getColumn('date').numFmt = 'yyyy-mm-dd';
+        sheet.getColumn('salaryDate').numFmt = 'yyyy-mm-dd';
+        sheet.getColumn('createdAt').numFmt = 'yyyy-mm-dd hh:mm:ss';
+        sheet.getColumn('amount').numFmt = '#,##0.00';
+        sheet.autoFilter = { from: 'A1', to: 'J1' };
+        sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        sheet.getRow(1).eachCell((cell) => {
+            cell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF1F2937' },
+            };
+        });
+        sheet.addRow({ date: 'Total', amount: total }).font = { bold: true };
+        return Buffer.from(await workbook.xlsx.writeBuffer());
     }
     async findOwn(userId, id) {
         const installment = await this.prisma.installment.findFirst({

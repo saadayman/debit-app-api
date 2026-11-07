@@ -29,6 +29,15 @@ let InstallmentsController = class InstallmentsController {
     create(user, dto) {
         return this.installments.create(user.userId, dto);
     }
+    async exportPayments(user, id, res) {
+        const buffer = await this.installments.exportPayments(user.userId, id);
+        res.set({
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': 'attachment; filename="installment-payments.xlsx"',
+            'Cache-Control': 'no-store',
+        });
+        res.send(buffer);
+    }
     update(user, id, dto) {
         return this.installments.update(user.userId, id, dto);
     }
@@ -55,6 +64,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, installment_dto_1.CreateInstallmentDto]),
     __metadata("design:returntype", void 0)
 ], InstallmentsController.prototype, "create", null);
+__decorate([
+    (0, common_1.Get)(':id/export'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], InstallmentsController.prototype, "exportPayments", null);
 __decorate([
     (0, common_1.Patch)(':id'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

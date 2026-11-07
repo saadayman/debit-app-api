@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AiModule } from './ai/ai.module';
+import { NutritionModule } from './nutrition/nutrition.module';
 import { AlertsModule } from './alerts/alerts.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AuthModule } from './auth/auth.module';
@@ -55,6 +56,7 @@ import { RequesterAccessGuard } from './auth/guards/requester-access.guard';
     AlertsModule,
     ReportsModule,
     AiModule,
+    NutritionModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

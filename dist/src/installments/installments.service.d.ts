@@ -28,6 +28,7 @@ export declare class InstallmentsService {
             expenses: number;
         };
     }[]>;
+    exportPayments(userId: string, id: string): Promise<Buffer>;
     private findOwn;
     private assertCategoryUsable;
     private assertSalaryUsable;

@@ -1,3 +1,4 @@
+import type { Response } from 'express';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { CreateInstallmentDto, PayInstallmentDto, UpdateInstallmentDto } from './dto/installment.dto';
 import { InstallmentsService } from './installments.service';
@@ -52,6 +53,7 @@ export declare class InstallmentsController {
             expenses: number;
         };
     }>;
+    exportPayments(user: AuthUser, id: string, res: Response): Promise<void>;
     update(user: AuthUser, id: string, dto: UpdateInstallmentDto): Promise<{
         paidInstallments: number;
         historicalPaidInstallments: number;
