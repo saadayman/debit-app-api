@@ -151,6 +151,8 @@ describe('DebtsService received repayments', () => {
   const debtPaymentFindFirst = jest.fn();
   const debtPaymentCreate = jest.fn().mockResolvedValue({});
   const debtPaymentDelete = jest.fn().mockResolvedValue({});
+  const debtPaymentUpdate = jest.fn().mockResolvedValue({});
+  const incomeUpdate = jest.fn().mockResolvedValue({});
   const incomeCreate = jest.fn();
   const incomeDelete = jest.fn().mockResolvedValue({});
   const savingsAssetCreate = jest.fn();
@@ -160,8 +162,13 @@ describe('DebtsService received repayments', () => {
     debtPayment: {
       create: debtPaymentCreate,
       delete: debtPaymentDelete,
+      update: debtPaymentUpdate,
     },
-    income: { create: incomeCreate, delete: incomeDelete },
+    income: {
+      create: incomeCreate,
+      delete: incomeDelete,
+      update: incomeUpdate,
+    },
     savingsAsset: {
       create: savingsAssetCreate,
       delete: savingsAssetDelete,
@@ -272,5 +279,26 @@ describe('DebtsService received repayments', () => {
       },
     });
     expect(savingsAssetCreate).not.toHaveBeenCalled();
+  });
+
+  it('keeps savings deleted when the received repayment is edited', async () => {
+    debtPaymentFindFirst.mockResolvedValue({
+      ...payment(50),
+      incomeId: 'income-1',
+      savingsAssetId: null,
+      debt: { direction: 'OWED_TO_ME', name: 'Loan to Ahmad' },
+    });
+
+    await service.updatePayment('u1', 'd1', 'p50', { amount: 60 });
+
+    expect(savingsAssetCreate).not.toHaveBeenCalled();
+    expect(incomeUpdate).toHaveBeenCalledWith({
+      where: { id: 'income-1' },
+      data: expect.objectContaining({ amount: 60 }),
+    });
+    expect(debtPaymentUpdate).toHaveBeenCalledWith({
+      where: { id: 'p50' },
+      data: expect.objectContaining({ amount: 60, savingsAssetId: null }),
+    });
   });
 });

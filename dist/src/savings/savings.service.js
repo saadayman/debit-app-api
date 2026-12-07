@@ -200,10 +200,7 @@ let SavingsService = class SavingsService {
         return this.prisma.savingsAsset.update({ where: { id }, data });
     }
     async remove(userId, id) {
-        const asset = await this.findOwn(userId, id);
-        if (asset.debtRepayment) {
-            throw new common_1.BadRequestException('Delete this cash repayment from its debt record.');
-        }
+        await this.findOwn(userId, id);
         await this.prisma.savingsAsset.delete({ where: { id } });
         return { message: 'Deleted' };
     }

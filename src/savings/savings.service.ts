@@ -250,12 +250,8 @@ export class SavingsService {
   }
 
   async remove(userId: string, id: string) {
-    const asset = await this.findOwn(userId, id);
-    if (asset.debtRepayment) {
-      throw new BadRequestException(
-        'Delete this cash repayment from its debt record.',
-      );
-    }
+    await this.findOwn(userId, id);
+    // The repayment relation uses SetNull, preserving the payment and income.
     await this.prisma.savingsAsset.delete({ where: { id } });
     return { message: 'Deleted' };
   }

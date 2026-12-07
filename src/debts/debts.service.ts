@@ -242,12 +242,8 @@ export class DebtsService {
             where: { id: savingsAssetId },
             data: savingsData,
           });
-        } else {
-          const savingsAsset = await tx.savingsAsset.create({
-            data: { userId, ...savingsData },
-          });
-          savingsAssetId = savingsAsset.id;
         }
+        // A missing savings entry may have been intentionally deleted.
       } else {
         if (incomeId) {
           await tx.income.delete({ where: { id: incomeId } });

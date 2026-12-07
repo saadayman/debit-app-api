@@ -221,12 +221,6 @@ let DebtsService = class DebtsService {
                         data: savingsData,
                     });
                 }
-                else {
-                    const savingsAsset = await tx.savingsAsset.create({
-                        data: { userId, ...savingsData },
-                    });
-                    savingsAssetId = savingsAsset.id;
-                }
             }
             else {
                 if (incomeId) {
